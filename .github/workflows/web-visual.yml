@@ -1,20 +1,15 @@
-name: Web visual regression
+name: staging bb847f6 视觉诊断
 
 on:
   push:
-    branches: [master]
-  pull_request:
-    branches: [master]
-  workflow_dispatch:
-  schedule:
-    - cron: '30 20 * * *'
+    branches: [temp/staging-visual-bb847f6]
 
 permissions:
   contents: read
 
 jobs:
   visual:
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    if: github.repository == 'kevinanew/cliw' && github.actor == 'kevinanew'
     name: Visual (${{ matrix.locale }})
     runs-on: ubuntu-latest
     timeout-minutes: 240
@@ -34,6 +29,7 @@ jobs:
       VISUAL_LOCALES: ${{ matrix.locale }}
       VISUAL_VIEWPORTS: desktop,small-desktop,mobile,pixel-9
       VISUAL_WORKERS: '4'
+      VISUAL_RETRIES: '0'
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -45,8 +41,31 @@ jobs:
       - name: Mask target host in logs
         run: |
           node -e 'const u = new URL(process.env.VISUAL_BASE_URL); console.log(`::add-mask::${u.hostname}`); console.log(`::add-mask::${u.origin}`)'
+      - name: 核对 staging 版本
+        run: |
+          node -e 'fetch(process.env.VISUAL_BASE_URL).then(async (r) => { if (!r.ok || !(await r.text()).includes("staging - bb847f6 - ")) throw Error("staging 版本已变化"); console.log("staging bb847f6"); })'
       - run: pnpm install --frozen-lockfile
       - name: Check visual scenarios
         run: pnpm run typecheck:animation && pnpm run test:scenarios && pnpm run test:flake-metrics
       - name: Compare screenshots
-        run: pnpm run test:ci
+        run: |
+          start=$SECONDS
+          status=0
+          pnpm run test:ci || status=$?
+          echo "耗时 ${SECONDS-start} 秒"
+          for peak in /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory/memory.max_usage_in_bytes; do
+            if [ -r "$peak" ]; then
+              echo "容器内存峰值（字节） $(cat "$peak")"
+              break
+            fi
+          done
+          exit "$status"
+      - name: 保存待核对的公开页面截图
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-${{ matrix.locale }}
+          path: |
+            visual/test-results/**/*-actual.png
+            visual/test-results/**/*-diff.png
+          retention-days: 3
