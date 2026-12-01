@@ -30,7 +30,7 @@ jobs:
       VISUAL_VIEWPORTS: desktop,small-desktop,mobile,pixel-9
       VISUAL_WORKERS: '4'
       VISUAL_RETRIES: '0'
-      VISUAL_FILTER: '_mobile_homepage|_pixel-9_homepage|_mobile_animations.*(按钮扫光与悬停复位|小屋内的应用预览渐显|减少动态效果)|_desktop_animations.*减少动态效果'
+      VISUAL_FILTER: '减少动态效果|让出右侧空间'
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -48,11 +48,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Check visual scenarios
         run: pnpm run typecheck:animation && pnpm run test:scenarios && pnpm run test:flake-metrics
-      - name: 采集受影响场景的候选图
+      - name: 原失败场景不重试复验三轮
         run: |
           start=$(date +%s)
           status=0
-          pnpm run approve:ci || status=$?
+          pnpm exec playwright test --grep "$VISUAL_FILTER" --repeat-each=3 || status=$?
           echo "耗时 $(($(date +%s)-start)) 秒"
           for peak in /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory/memory.max_usage_in_bytes; do
             if [ -r "$peak" ]; then
@@ -61,19 +61,3 @@ jobs:
             fi
           done
           exit "$status"
-      - name: 收集待核对的候选图
-        if: always()
-        run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          mkdir -p /tmp/visual-candidates
-          cd "$GITHUB_WORKSPACE"
-          git diff --name-only -- visual/snapshots | while IFS= read -r png; do
-            cp "$png" /tmp/visual-candidates/
-          done
-      - name: 保存待核对的公开页面截图
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: visual-${{ matrix.locale }}
-          path: /tmp/visual-candidates/*.png
-          retention-days: 3
