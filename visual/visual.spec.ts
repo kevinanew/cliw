@@ -634,37 +634,52 @@ test.describe('homepage responsive breakpoint styles', () => {
 
     for (const { code: locale } of resolveLocales()) {
         for (const width of [801, 820]) {
-            test(`${locale} ${width}px 的安卓下载按钮在索引加载前后保持位置和尺寸`, async ({ page, context }) => {
-                let releaseApkResponse!: () => void;
-                const apkResponseGate = new Promise<void>((resolve) => {
-                    releaseApkResponse = resolve;
-                });
+            test(`${locale} ${width}px 的安卓下载按钮随索引加载为二维码让出右侧空间`, async ({ page, context }) => {
+                const apkResponse = Promise.withResolvers<void>();
 
-                await openHomepageAtBreakpoint(page, context, width, locale, 900, async (route) => {
-                    await apkResponseGate;
-                    await route.fulfill({
-                        contentType: 'application/json',
-                        body: JSON.stringify(APK_INDEX_FIXTURE),
-                    });
-                });
+                try {
+                    await openHomepageAtBreakpoint(
+                        page,
+                        context,
+                        width,
+                        locale,
+                        900,
+                        /** 暂缓返回 APK 清单，直到测量完加载态。 */ async (route) => {
+                            await apkResponse.promise;
+                            await route.fulfill({ json: APK_INDEX_FIXTURE });
+                        },
+                    );
 
-                const localDownloadControl = page.getByTestId('download-button-icon-link');
-                const qr = page.locator('main figure svg');
-                await expect(localDownloadControl).toHaveAttribute('aria-disabled', 'true');
-                await expect(qr).toBeHidden();
-                const loadingBounds = await localDownloadControl.boundingBox();
+                    const downloadControl = page.getByTestId('download-button-icon-link');
+                    const rightH5Column = page.getByTestId('h5-download-method').getByTestId('h5-version-block').nth(1);
+                    const qrFigure = page.locator('main figure');
+                    await expect(downloadControl).toBeVisible();
+                    await expect(downloadControl).toHaveAttribute('aria-disabled', 'true');
+                    await expect(qrFigure).toHaveCount(0);
+                    const loadingBounds = (await downloadControl.boundingBox())!;
+                    const loadingColumn = (await rightH5Column.boundingBox())!;
 
-                releaseApkResponse();
-                // APK 响应后 React 会把 span 替换为 a，等待新链接才能读取加载后的尺寸。
-                const loadedControl = page.locator('a[data-testid="download-button-icon-link"]');
-                await expect(loadedControl).toBeVisible();
-                await expect(loadedControl).toHaveAttribute('href', /\.apk$/);
-                await expect(qr).toBeVisible();
-                const loadedBounds = await loadedControl.boundingBox();
-                expect(loadingBounds).not.toBeNull();
-                expect(loadedBounds).not.toBeNull();
-                for (const coordinate of ['x', 'y', 'width', 'height'] as const) {
-                    expect(loadedBounds![coordinate]).toBeCloseTo(loadingBounds![coordinate], 1);
+                    apkResponse.resolve();
+                    await expect(downloadControl).toHaveAttribute('href', /\.apk$/);
+                    const qr = qrFigure.locator('svg');
+                    await expect(qr).toBeVisible();
+                    await expect(qr.locator('path').last()).toHaveAttribute('d', /^M/);
+                    const loadedBounds = (await downloadControl.boundingBox())!;
+                    const loadedColumn = (await rightH5Column.boundingBox())!;
+                    const qrBounds = (await qrFigure.boundingBox())!;
+
+                    // 保留官网的历史布局：下载按钮和上方 H5 入口同步收窄。
+                    expect(loadingBounds.x).toBeCloseTo(loadingColumn.x, 1);
+                    expect(loadingBounds.width).toBeCloseTo(loadingColumn.width, 1);
+                    expect(loadedBounds.x).toBeCloseTo(loadedColumn.x, 1);
+                    expect(loadedBounds.width).toBeCloseTo(loadedColumn.width, 1);
+                    expect(loadedBounds.x).toBeLessThan(loadingBounds.x);
+                    expect(loadedBounds.width).toBeLessThan(loadingBounds.width);
+                    expect(loadedBounds.height).toBeCloseTo(loadingBounds.height, 1);
+                    expect(qrBounds.x).toBeGreaterThan(loadedBounds.x + loadedBounds.width);
+                    expect(qrBounds.x + qrBounds.width).toBeLessThanOrEqual(width);
+                } finally {
+                    apkResponse.resolve();
                 }
             });
         }
