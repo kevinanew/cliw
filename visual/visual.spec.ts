@@ -317,6 +317,27 @@ test.describe('visual regression', () => {
                 caret: 'hide',
                 scale: 'css',
             });
+            if (scenario.label.startsWith('zh-TW_pixel-9_h5')) {
+                const cdp = await context.newCDPSession(page);
+                await cdp.send('DOM.enable');
+                await cdp.send('CSS.enable');
+                const { root } = await cdp.send('DOM.getDocument');
+                const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: '#h5-android + ol > li:nth-child(2)' });
+                const fonts = await cdp.send('CSS.getPlatformFontsForNode', { nodeId });
+                const el = page.locator('#h5-android + ol > li:nth-child(2)');
+                const glyph = await el.evaluate(node => {
+                    const text = node.firstChild;
+                    const start = text.textContent.indexOf('⋮');
+                    const range = document.createRange();
+                    range.setStart(text, start);
+                    range.setEnd(text, start + 1);
+                    const style = getComputedStyle(node);
+                    return { width: range.getBoundingClientRect().width, family: style.fontFamily, size: style.fontSize, language: document.documentElement.lang };
+                });
+                const { createHash } = require('node:crypto');
+                console.log('H5 字体排查', scenario.label, createHash('sha256').update(screenshot).digest('hex'), JSON.stringify({ fonts, glyph }));
+                await cdp.detach();
+            }
             expect(screenshot).toMatchSnapshot(`${scenario.label}.png`);
         });
     }
