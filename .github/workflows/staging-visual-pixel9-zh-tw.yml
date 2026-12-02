@@ -1,0 +1,47 @@
+name: 繁中 Pixel 9 截图诊断
+
+on:
+  push:
+    branches: [temp/staging-visual-pixel9-zh-tw]
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    if: github.repository == 'kevinanew/cliw'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    container:
+      image: mcr.microsoft.com/playwright:v1.61.1-jammy
+    defaults:
+      run:
+        working-directory: visual
+    env:
+      CI: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      VISUAL_BASE_URL: ${{ secrets.E2E_BASE_URL }}
+      VISUAL_LOCALES: zh-TW
+      VISUAL_VIEWPORTS: desktop,small-desktop,mobile,pixel-9
+      VISUAL_WORKERS: '4'
+      VISUAL_RETRIES: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.13.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: 隐藏目标地址并确认网站版本
+        run: node ../.github/workflows/check-staging-visual-target.mts
+      - run: pnpm install --frozen-lockfile
+      - name: 复现实际 CI 中的繁中截图差异
+        run: pnpm run test:ci
+      - name: 保存公开 H5 页面差异图
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pixel9-zh-tw-h5-diff
+          path: visual/test-results/visual-visual-regression-zh-TW-pixel-9-h5-*/**/*.png
+          retention-days: 3
