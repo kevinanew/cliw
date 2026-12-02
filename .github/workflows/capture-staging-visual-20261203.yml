@@ -1,0 +1,70 @@
+name: 采集官网 staging 视觉差异
+
+on:
+  push:
+    branches: [temp/staging-visual-check-20261203]
+
+permissions:
+  contents: read
+
+jobs:
+  visual:
+    name: 复查视觉场景 ${{ matrix.locale }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        locale: [zh, zh-TW, en]
+    container:
+      image: mcr.microsoft.com/playwright:v1.61.1-jammy
+    defaults:
+      run:
+        working-directory: visual
+    env:
+      CI: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      VISUAL_BASE_URL: ${{ secrets.E2E_BASE_URL }}
+      VISUAL_LOCALES: ${{ matrix.locale }}
+      VISUAL_VIEWPORTS: desktop,small-desktop,mobile,pixel-9
+      VISUAL_WORKERS: '2'
+      VISUAL_RETRIES: '1'
+      VISUAL_FILTER: 'homepage|tutorial|_glossary|_h5|home_entrance|按钮扫光与悬停复位|语言控件与术语搜索反馈|教程抽屉进出|iOS 加载与弹窗|术语详情渐入|汉堡按钮开合'
+      EXPECTED_STAGING_BUILD: '445ec9c'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.13.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: 隐藏目标主机
+        run: node -e 'const url = new URL(process.env.VISUAL_BASE_URL); console.log(`::add-mask::${url.hostname}`); console.log(`::add-mask::${url.origin}`)'
+      - run: pnpm install --frozen-lockfile
+      - name: 核对站点版本
+        run: node ../.github/workflows/check-staging-visual-20261203.mts
+      - name: 对比受影响的视觉场景
+        run: |
+          export VISUAL_BASE_URL="$(node -p 'new URL(process.env.VISUAL_BASE_URL).origin')"
+          pnpm exec playwright test --grep "$VISUAL_FILTER" --update-snapshots=none
+      - name: 复核站点版本与内存峰值
+        id: confirm
+        if: ${{ !cancelled() }}
+        run: |
+          node ../.github/workflows/check-staging-visual-20261203.mts
+          for metric in /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory/memory.max_usage_in_bytes; do
+            if [ -r "$metric" ]; then
+              echo "容器内存峰值（字节） $(cat "$metric")"
+              break
+            fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.confirm.outcome == 'success' }}
+        with:
+          name: visual-diffs-${{ matrix.locale }}
+          path: |
+            visual/test-results/**/*-actual.png
+            visual/test-results/**/*-diff.png
+          if-no-files-found: ignore
+          retention-days: 3
