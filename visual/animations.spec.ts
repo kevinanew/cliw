@@ -535,6 +535,16 @@ for (const locale of resolveLocales()) {
                 if (!desktop) {
                     await page.goto('/tutorial');
                     await expect(page.getByTestId('tutorial-step-one')).toBeVisible();
+                    await page.waitForFunction(
+                        /** 等待字体排版和视口内的教程图片，避免把加载占位截进抽屉背景。 */ () =>
+                            document.fonts.status === 'loaded' &&
+                            Array.from(document.querySelectorAll<HTMLImageElement>('img[data-tutorial-step-image]')).every(
+                                /** 离屏图片继续由页面按需加载。 */ (image) => {
+                                    const { top, bottom } = image.getBoundingClientRect();
+                                    return bottom <= 0 || top >= innerHeight || (image.complete && image.naturalWidth > 0);
+                                },
+                            ),
+                    );
                     await readyAssets(page);
                     await page.getByTestId('mobile-nav-menu-button').click();
                     await finishFinite(page);
