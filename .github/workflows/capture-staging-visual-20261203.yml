@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        locale: [zh, zh-TW, en]
+        locale: [all]
     container:
       image: mcr.microsoft.com/playwright:v1.61.1-jammy
     defaults:
@@ -29,7 +29,7 @@ jobs:
       VISUAL_VIEWPORTS: desktop,small-desktop,mobile,pixel-9
       VISUAL_WORKERS: '2'
       VISUAL_RETRIES: '0'
-      VISUAL_FILTER: 'homepage|tutorial|_glossary|_h5|home_entrance|按钮扫光与悬停复位|语言控件与术语搜索反馈|教程抽屉进出|iOS 加载与弹窗|术语详情渐入|汉堡按钮开合|首页装饰保持静止|只有宽屏前景牌桌响应鼠标|小屋内的应用预览渐显'
+      VISUAL_FILTER: '减少动态效果|cold deck'
       EXPECTED_STAGING_BUILD: '445ec9c'
     steps:
       - uses: actions/checkout@v4
@@ -45,7 +45,9 @@ jobs:
       - name: 核对站点版本
         run: node ../.github/workflows/check-staging-visual-20261203.mts
       - name: 采集超出既定容差的候选图
-        run: pnpm run approve:ci
+        run: |
+          export VISUAL_BASE_URL="$(node -p 'new URL(process.env.VISUAL_BASE_URL).origin')"
+          pnpm exec playwright test --grep "$VISUAL_FILTER" --update-snapshots=changed
       - name: 复核站点版本与内存峰值
         id: confirm
         if: ${{ !cancelled() }}
