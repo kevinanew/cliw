@@ -1,0 +1,69 @@
+name: staging c55612f 视觉基准采集
+
+on:
+  push:
+    branches: [temp/staging-visual-c55612f]
+
+permissions:
+  contents: read
+
+jobs:
+  visual:
+    if: github.repository == 'kevinanew/cliw'
+    name: 采集 ${{ matrix.locale }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        locale: [zh, zh-TW, en]
+    container:
+      image: mcr.microsoft.com/playwright:v1.61.1-jammy
+    defaults:
+      run:
+        working-directory: visual
+    env:
+      CI: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      VISUAL_BASE_URL: https://web.shafayouxi.org
+      VISUAL_LOCALES: ${{ matrix.locale }}
+      VISUAL_VIEWPORTS: desktop,small-desktop,mobile,pixel-9
+      VISUAL_WORKERS: '4'
+      VISUAL_RETRIES: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.13.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: 确认目标版本
+        run: node ../.github/workflows/check-staging-visual-target.mts
+      - run: pnpm install --frozen-lockfile
+      - name: 采集超出既定像素容差的截图
+        run: |
+          start=$(date +%s)
+          pnpm run approve:ci
+          echo "耗时 $(($(date +%s)-start)) 秒"
+          for peak in /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory/memory.max_usage_in_bytes; do
+            if [ -r "$peak" ]; then
+              echo "容器内存峰值（字节） $(cat "$peak")"
+              break
+            fi
+          done
+      - name: 复核目标版本并导出候选截图
+        run: |
+          node ../.github/workflows/check-staging-visual-target.mts
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          cd "$GITHUB_WORKSPACE"
+          mkdir -p /tmp/visual-candidates
+          git diff --name-only -- 'visual/snapshots/*.png' | while IFS= read -r png; do
+            cp "$png" /tmp/visual-candidates/
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: visual-${{ matrix.locale }}
+          path: /tmp/visual-candidates/*.png
+          if-no-files-found: error
+          retention-days: 3
