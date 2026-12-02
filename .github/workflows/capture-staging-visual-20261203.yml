@@ -28,8 +28,8 @@ jobs:
       VISUAL_LOCALES: ${{ matrix.locale }}
       VISUAL_VIEWPORTS: desktop,small-desktop,mobile,pixel-9
       VISUAL_WORKERS: '2'
-      VISUAL_RETRIES: '1'
-      VISUAL_FILTER: 'homepage|tutorial|_glossary|_h5|home_entrance|按钮扫光与悬停复位|语言控件与术语搜索反馈|教程抽屉进出|iOS 加载与弹窗|术语详情渐入|汉堡按钮开合'
+      VISUAL_RETRIES: '0'
+      VISUAL_FILTER: 'homepage|tutorial|_glossary|_h5|home_entrance|按钮扫光与悬停复位|语言控件与术语搜索反馈|教程抽屉进出|iOS 加载与弹窗|术语详情渐入|汉堡按钮开合|首页装饰保持静止|只有宽屏前景牌桌响应鼠标|小屋内的应用预览渐显'
       EXPECTED_STAGING_BUILD: '445ec9c'
     steps:
       - uses: actions/checkout@v4
@@ -44,10 +44,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: 核对站点版本
         run: node ../.github/workflows/check-staging-visual-20261203.mts
-      - name: 对比受影响的视觉场景
-        run: |
-          export VISUAL_BASE_URL="$(node -p 'new URL(process.env.VISUAL_BASE_URL).origin')"
-          pnpm exec playwright test --grep "$VISUAL_FILTER" --update-snapshots=none
+      - name: 采集超出既定容差的候选图
+        run: pnpm run approve:ci
       - name: 复核站点版本与内存峰值
         id: confirm
         if: ${{ !cancelled() }}
@@ -59,12 +57,19 @@ jobs:
               break
             fi
           done
+      - name: 筛选候选截图
+        if: ${{ !cancelled() && steps.confirm.outcome == 'success' }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          cd "$GITHUB_WORKSPACE"
+          mkdir -p /tmp/visual-candidates
+          git diff --name-only -- 'visual/snapshots/*.png' | while IFS= read -r snapshot; do
+            cp "$snapshot" /tmp/visual-candidates/
+          done
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && steps.confirm.outcome == 'success' }}
         with:
-          name: visual-diffs-${{ matrix.locale }}
-          path: |
-            visual/test-results/**/*-actual.png
-            visual/test-results/**/*-diff.png
+          name: visual-candidates-${{ matrix.locale }}
+          path: /tmp/visual-candidates/*.png
           if-no-files-found: ignore
           retention-days: 3
