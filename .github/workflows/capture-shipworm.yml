@@ -43,12 +43,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: 确认 staging 版本
         run: node ../.github/workflows/check-shipworm-staging.mts
-      - name: 列出 Chrome 可用的符号字体
-        run: fc-match -s :charset=22ee -f "%{family}\n" | head -20
       - name: 重复比较两版 H5 教程
         run: |
           export VISUAL_BASE_URL="$(node -p 'new URL(process.env.VISUAL_BASE_URL).origin')"
-          pnpm exec playwright test --grep 'zh-TW_pixel-9_h5' --repeat-each 5 --update-snapshots=none
+          pnpm exec playwright test --grep 'zh-TW_pixel-9_h5' --repeat-each 12 --update-snapshots=none
       - name: 复核 staging 版本
         if: ${{ !cancelled() }}
         run: node ../.github/workflows/check-shipworm-staging.mts
