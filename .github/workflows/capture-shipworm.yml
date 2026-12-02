@@ -1,4 +1,4 @@
-name: staging 视觉基准核验
+name: staging 繁中 H5 截图复验
 
 on:
   push:
@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        locale: [zh, zh-TW, en]
+        locale: [zh-TW]
     container:
       image: mcr.microsoft.com/playwright:v1.61.1-jammy
     defaults:
@@ -43,34 +43,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: 确认 staging 版本
         run: node ../.github/workflows/check-shipworm-staging.mts
-      - name: 采集超出既定像素容差的截图
-        run: |
-          start=$(date +%s)
-          pnpm run approve:ci
-          echo "耗时 $(($(date +%s)-start)) 秒"
-          for peak in /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory/memory.max_usage_in_bytes; do
-            if [ -r "$peak" ]; then
-              echo "容器内存峰值（字节） $(cat "$peak")"
-              break
-            fi
-          done
+      - name: 重复比较两版 H5 教程
+        run: pnpm exec playwright test --grep 'zh-TW_pixel-9_h5' --repeat-each 12 --update-snapshots=none
       - name: 复核 staging 版本
         if: ${{ !cancelled() }}
         run: node ../.github/workflows/check-shipworm-staging.mts
-      - name: 导出候选截图
-        if: ${{ !cancelled() }}
-        run: |
-          node ../.github/workflows/check-shipworm-staging.mts
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          cd "$GITHUB_WORKSPACE"
-          mkdir -p /tmp/visual-candidates
-          git diff --name-only -- 'visual/snapshots/*.png' | while IFS= read -r png; do
-            cp "$png" /tmp/visual-candidates/
-          done
-      - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() }}
-        with:
-          name: visual-${{ matrix.locale }}
-          path: /tmp/visual-candidates/*.png
-          if-no-files-found: ignore
-          retention-days: 3
