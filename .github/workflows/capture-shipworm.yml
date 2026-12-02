@@ -1,0 +1,76 @@
+name: staging 视觉基准核验
+
+on:
+  push:
+    branches: [temp/staging-visual-shipworm]
+
+permissions:
+  contents: read
+
+jobs:
+  visual:
+    name: 核验 ${{ matrix.locale }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        locale: [zh, zh-TW, en]
+    container:
+      image: mcr.microsoft.com/playwright:v1.61.1-jammy
+    defaults:
+      run:
+        working-directory: visual
+    env:
+      CI: 'true'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      VISUAL_BASE_URL: ${{ secrets.E2E_BASE_URL }}
+      VISUAL_LOCALES: ${{ matrix.locale }}
+      VISUAL_VIEWPORTS: desktop,small-desktop,mobile,pixel-9
+      VISUAL_WORKERS: '4'
+      VISUAL_RETRIES: '0'
+      EXPECTED_STAGING_BUILD: 1a69060
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.13.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: 隐藏目标主机
+        run: node -e 'const u = new URL(process.env.VISUAL_BASE_URL); console.log(`::add-mask::${u.hostname}`); console.log(`::add-mask::${u.origin}`)'
+      - run: pnpm install --frozen-lockfile
+      - name: 确认 staging 版本
+        run: node ../.github/workflows/check-shipworm-staging.mts
+      - name: 采集超出既定像素容差的截图
+        run: |
+          start=$(date +%s)
+          pnpm run approve:ci
+          echo "耗时 $(($(date +%s)-start)) 秒"
+          for peak in /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory/memory.max_usage_in_bytes; do
+            if [ -r "$peak" ]; then
+              echo "容器内存峰值（字节） $(cat "$peak")"
+              break
+            fi
+          done
+      - name: 复核 staging 版本
+        if: ${{ !cancelled() }}
+        run: node ../.github/workflows/check-shipworm-staging.mts
+      - name: 导出候选截图
+        if: ${{ !cancelled() }}
+        run: |
+          node ../.github/workflows/check-shipworm-staging.mts
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          cd "$GITHUB_WORKSPACE"
+          mkdir -p /tmp/visual-candidates
+          git diff --name-only -- 'visual/snapshots/*.png' | while IFS= read -r png; do
+            cp "$png" /tmp/visual-candidates/
+          done
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: visual-${{ matrix.locale }}
+          path: /tmp/visual-candidates/*.png
+          if-no-files-found: ignore
+          retention-days: 3
