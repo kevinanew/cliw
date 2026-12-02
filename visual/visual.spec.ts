@@ -311,6 +311,20 @@ test.describe('visual regression', () => {
 
             // 先由 helpers 做稳定化，再单次截图对比（避免 toHaveScreenshot 双帧稳定在长页上超时）
             await maskHomeDownloadQr(page);
+            if (process.platform === 'linux' && scenario.label.startsWith('zh-TW_pixel-9_h5-')) {
+                await page.evaluate(async () => {
+                    // Chromium 会在 FreeSans 和 Unifont 之间回退，竖省略号的宽度差会改变 Android 说明的换行。
+                    const ellipsisFont = new FontFace('Visual Vertical Ellipsis', 'local("FreeSans")', {
+                        unicodeRange: 'U+22EE',
+                    });
+                    document.fonts.add(await ellipsisFont.load());
+
+                    const root = document.documentElement;
+                    const bodyFont = getComputedStyle(root).getPropertyValue('--font-body');
+                    root.style.setProperty('--font-body', `"Visual Vertical Ellipsis", ${bodyFont}`);
+                    await document.fonts.ready;
+                });
+            }
             const screenshot = await page.screenshot({
                 fullPage,
                 animations: 'disabled',
