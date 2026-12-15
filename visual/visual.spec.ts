@@ -311,7 +311,9 @@ test.describe('visual regression', () => {
 
             // 先由 helpers 做稳定化，再单次截图对比（避免 toHaveScreenshot 双帧稳定在长页上超时）
             await maskHomeDownloadQr(page);
-            if (process.platform === 'linux' && scenario.label.startsWith('zh-TW_pixel-9_h5-')) {
+            const isTraditionalChineseMobileTutorial =
+                scenario.label.startsWith('zh-TW_mobile_h5-') || scenario.label.startsWith('zh-TW_pixel-9_h5-');
+            if (process.platform === 'linux' && isTraditionalChineseMobileTutorial) {
                 await page.evaluate(async () => {
                     // Chromium 会在 FreeSans 和 Unifont 之间回退，竖省略号的宽度差会改变 Android 说明的换行。
                     const ellipsisFont = new FontFace('Visual Vertical Ellipsis', 'local("FreeSans")', {
