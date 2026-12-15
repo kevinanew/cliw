@@ -26,6 +26,10 @@ VISUAL_BASE_URL=https://example.com VISUAL_LOCALES=zh VISUAL_VIEWPORTS=desktop p
 
 测试使用固定数据拦截 `/apk/index.json`，并为书籍封面准备稳定资源；快照容差为 0.3%。`pnpm run test:scenarios` 验证场景矩阵，`pnpm run test:flake-metrics` 验证重试指标生成器。
 
+## H5 安装教程步骤排版
+
+`H5-TUTORIAL-001` 在英文视觉任务中以 801 × 700 视口打开 Laiwan Life 安装教程，比较 Safari 第 4、5 步与 Android Chrome 第 1、2 步的计算字号和行高。可用 `VISUAL_LOCALES=en VISUAL_FILTER=H5-TUTORIAL-001` 单独运行。 [ac-gp/laiwan_io_web#1703](https://github.com/ac-gp/laiwan_io_web/issues/1703)
+
 ## 首页入口可用性
 
 首页采用已确认的黏土小屋和绿毡牌桌设计。测试阻塞插图资源，检查标题、两组 H5 按钮、iOS 下载入口和安卓链接仍以完整不透明度显示。简中、繁中和英文各覆盖桌面及移动视口。
