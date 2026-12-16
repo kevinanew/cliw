@@ -1,8 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test('GLOSSARY-008: 窄屏术语表只显示一处统计并保留搜索计数', {
-    tag: '@staging-pending',
-}, async ({ page }) => {
+test('GLOSSARY-008: 窄屏术语表只显示一处统计并保留搜索计数', async ({ page }) => {
     const introStats = page.getByTestId('glossary-stats');
     const indexCount = page.getByTestId('glossary-count');
     const search = page.getByTestId('glossary-mobile-search-input');
