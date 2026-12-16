@@ -28,9 +28,9 @@
 
 ## 关联问题
 
-[ac-gp/laiwan_io_web#1718](https://github.com/ac-gp/laiwan_io_web/issues/1718) 记录当前 Staging 构建中直接打开或刷新后停在导语的表现。官网修复部署前，从 `e2e/` 单独运行：
+[ac-gp/laiwan_io_web#1718](https://github.com/ac-gp/laiwan_io_web/issues/1718) 记录直接打开或刷新后停在导语的问题，已由 [ac-gp/laiwan_io_web#1719](https://github.com/ac-gp/laiwan_io_web/pull/1719) 修复。本用例由 Web Staging E2E 默认执行，也可以从 `e2e/` 单独运行。
 
 ```sh
-E2E_BASE_URL=https://web.shafayouxi.org/ CLIW_RUN_H5_DEEP_LINK_REPRO=1 \
-  pnpm run e2e:functional tutorial-002-h5-deep-link --project=mobile
+E2E_BASE_URL=https://web.shafayouxi.org/ \
+  pnpm run e2e:functional tutorial-002-h5-deep-link
 ```
