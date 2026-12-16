@@ -30,12 +30,12 @@
 
 ## 单独运行
 
-修复部署到 Staging 后，使用以下命令复测。本用例在复测完成前从默认 CI 排除。
+默认 Staging 功能 CI 在 desktop 和 mobile 两个项目中运行本用例。只运行本用例时，可使用以下命令。
 
 ```sh
 cd e2e
-E2E_BASE_URL=https://web.shafayouxi.org/ E2E_INCLUDE_PENDING=1 \
-  pnpm run e2e:functional glossary-008-mobile-stats/test.spec.ts --project=mobile --workers=1
+E2E_BASE_URL=https://web.shafayouxi.org/ \
+  pnpm run e2e:functional glossary-008-mobile-stats/test.spec.ts --workers=1
 ```
 
 ## 关联问题

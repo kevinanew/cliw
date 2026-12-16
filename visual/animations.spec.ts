@@ -266,7 +266,7 @@ for (const locale of resolveLocales()) {
 
             test('语言控件与术语搜索反馈', /** 覆盖语言按钮、搜索框和字母索引的颜色过渡。 */ async ({ page }) => {
                 await page.goto('/glossary');
-                await expect(page.getByTestId('glossary-stats')).toBeVisible();
+                await expect(page.getByTestId('glossary-count')).toBeVisible();
                 await readyAssets(page);
                 await finishFinite(page);
                 if (!desktop) {
