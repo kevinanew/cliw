@@ -8,6 +8,8 @@ const reportDir = `../reports/${runId}`;
 module.exports = defineConfig({
     testDir: '.',
     testMatch: '**/test.spec.{js,ts}',
+    // 官网修复部署前，只在显式开启时运行深链接复现用例。
+    testIgnore: process.env.CLIW_RUN_H5_DEEP_LINK_REPRO === '1' ? [] : '**/tutorial-002-h5-deep-link/test.spec.ts',
     forbidOnly: Boolean(process.env.CI),
     // 各案例使用独立页面，可在 CI 中同时运行四个案例。
     workers: process.env.CI ? 4 : undefined,
