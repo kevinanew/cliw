@@ -21,6 +21,44 @@ const APK_INDEX_FIXTURE = {
     apk_files: ['顶级玩家-2.0.2308151624.apk', '顶级玩家-2.0.2308151249.apk'],
 };
 const TUTORIAL_IMAGE_PRELOAD_MARGIN_PX = 96;
+const TUTORIAL_STEP_IMAGE_IDS = [
+    'tutorial-step-image-laiwan',
+    'tutorial-step-image-check_apple_id',
+    'tutorial-step-image-ios-country-region',
+    'tutorial-search-image',
+];
+const TUTORIAL_STEP_IMAGE_ALTS = {
+    zh: [
+        '此前的中文 Apple 账户页面，红框标出创建账户链接。',
+        '此前的中文首次登录提示框，红框标出右下角的「检查」按钮。',
+        '简体中文 iPhone 账户设置截图，突出显示账单邮寄地址下方的「国家/地区」。',
+        '在 App Store 搜索结果中找到 GoPlay360，点击旁边的“GET”（获取）按钮',
+    ],
+    'zh-TW': [
+        '先前的中文 Apple 帳號頁面，紅框標出建立帳號連結。',
+        '先前的中文首次登入提示視窗，紅框標出右下角的「檢查」按鈕。',
+        '繁體中文 iPhone 帳號設定截圖，反白顯示帳單地址下方的「國家或地區」。',
+        '在 App Store 搜尋結果中找到 GoPlay360，點一下旁邊的「GET」（取得）按鈕',
+    ],
+    en: [
+        'Earlier Chinese Apple account page, with the create-account link outlined in red.',
+        'Earlier Chinese example of a first sign-in prompt, with the Review button (检查) outlined in red.',
+        'English iPhone Account Settings screen, with Country/Region highlighted below Billing Address.',
+        'Find GoPlay360 in the App Store search results and tap Get',
+    ],
+};
+
+/** 核对当前教程真实的四张图片、顺序和本地化替代文字，包括含连字符的新地区图标识。 */
+async function expectTutorialStepImages(page: Page, locale: string) {
+    const images = page.locator('img[data-tutorial-step-image], img[data-testid="tutorial-search-image"]');
+    await expect(images).toHaveCount(TUTORIAL_STEP_IMAGE_IDS.length);
+    const ids = await images.evaluateAll((elements) => elements.map((image) => image.getAttribute('data-testid')));
+    expect(ids).toEqual(TUTORIAL_STEP_IMAGE_IDS);
+    const observedAlts = await images.evaluateAll((elements) => elements.map((image) => image.getAttribute('alt')));
+    expect(observedAlts).toEqual(TUTORIAL_STEP_IMAGE_ALTS[locale]);
+    return images;
+}
+
 // 书籍文件迁移到 S3 后，纯静态的视觉服务器无法模拟生产 nginx 对 /book/ 的反代。
 // 这些对象是一年 immutable 缓存，优先使用 staging、失败时回退 production，
 // 可保留真实封面及既有基线，并避免单个对象存储端点的瞬时 TLS 故障中断整套测试。
@@ -826,7 +864,10 @@ test.describe('tutorial step image lazy loading', () => {
             mobile: false,
             locale: 'zh',
         },
-        { label: 'mobile', width: 390, height: 844, mobile: true, locale: 'zh' },
+        { label: 'desktop-short-zh-TW', width: 1024, height: 768, mobile: false, locale: 'zh-TW' },
+        { label: 'mobile-zh', width: 390, height: 844, mobile: true, locale: 'zh' },
+        { label: 'mobile-zh-TW', width: 390, height: 844, mobile: true, locale: 'zh-TW' },
+        { label: 'mobile-en', width: 390, height: 844, mobile: true, locale: 'en' },
     ]) {
         test(`${viewport.label} only starts images in or near the initial viewport`, async ({ page, context }) => {
             await page.setViewportSize({
@@ -863,8 +904,7 @@ test.describe('tutorial step image lazy loading', () => {
                 await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
             });
 
-            const stepImages = page.getByTestId(/^(tutorial-step-image-[a-z_]+|tutorial-search-image)$/);
-            await expect(stepImages).toHaveCount(7);
+            const stepImages = await expectTutorialStepImages(page, viewport.locale);
             const initialImages = await stepImages.evaluateAll((images) =>
                 images.map((image) => ({
                     loading: image.getAttribute('loading'),
@@ -911,7 +951,7 @@ test.describe('tutorial step image lazy loading', () => {
             await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         });
 
-        const stepImages = page.getByTestId(/^(tutorial-step-image-[a-z_]+|tutorial-search-image)$/);
+        const stepImages = await expectTutorialStepImages(page, 'zh');
         const deferredTestId = await stepImages.evaluateAll(
             (images) => images.find((image) => image.dataset.loaded === 'false')?.dataset.testid,
         );
@@ -955,77 +995,78 @@ test.describe('tutorial step image lazy loading', () => {
         expect(await deferredStepImage.evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
     });
 
-    test('mobile viewport defers step images and loads every image while scrolling', async ({ page, context }) => {
-        await page.setViewportSize({ width: 390, height: 844 });
-        await context.addCookies([{ name: LANGUAGE_COOKIE_KEY, value: 'zh', url: `${BASE_URL}/` }]);
-        await page.addInitScript((userAgent) => {
-            Object.defineProperty(Navigator.prototype, 'userAgent', {
-                get: () => userAgent,
-                configurable: true,
+    for (const locale of ['zh', 'zh-TW', 'en']) {
+        test(`${locale} mobile viewport defers step images and loads every image while scrolling`, async ({ page, context }) => {
+            await page.setViewportSize({ width: 390, height: 844 });
+            await context.addCookies([{ name: LANGUAGE_COOKIE_KEY, value: locale, url: `${BASE_URL}/` }]);
+            await page.addInitScript((userAgent) => {
+                Object.defineProperty(Navigator.prototype, 'userAgent', {
+                    get: () => userAgent,
+                    configurable: true,
+                });
+            }, MOBILE_USER_AGENT);
+
+            const imageRequests = new Set();
+            page.on('request', (request) => {
+                if (request.resourceType() === 'image') {
+                    imageRequests.add(request.url());
+                }
             });
-        }, MOBILE_USER_AGENT);
 
-        const imageRequests = new Set();
-        page.on('request', (request) => {
-            if (request.resourceType() === 'image') {
-                imageRequests.add(request.url());
+            await page.goto(`${BASE_URL}/tutorial`, { waitUntil: 'domcontentloaded' });
+            await page.getByTestId('tutorial-step-one').waitFor({ state: 'visible' });
+            await page.waitForLoadState('load');
+            await page.evaluate(async () => {
+                await document.fonts?.ready;
+                await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            });
+
+            const stepImages = await expectTutorialStepImages(page, locale);
+            const webpUrls = await stepImages.evaluateAll((images) =>
+                images.map((image) => {
+                    const source = image.closest('[data-testid$="-picture"]').querySelector<HTMLSourceElement>('[data-testid$="-source"]');
+                    return new URL(source.dataset.tutorialSrcSet, document.baseURI).href;
+                }),
+            );
+
+            const initialImages = await stepImages.evaluateAll((images) =>
+                images.map((image) => ({
+                    loading: image.getAttribute('loading'),
+                    loaded: image.dataset.loaded === 'true',
+                    top: image.getBoundingClientRect().top,
+                    bottom: image.getBoundingClientRect().bottom,
+                })),
+            );
+            expect(initialImages.filter((image) => image.top >= 844).every((image) => image.loading === 'lazy')).toBe(true);
+            expect(
+                initialImages
+                    .filter((image) => image.top >= 844 + TUTORIAL_IMAGE_PRELOAD_MARGIN_PX)
+                    .every((image) => !image.loaded),
+            ).toBe(true);
+            expect(
+                webpUrls.filter(
+                    (url, index) =>
+                        initialImages[index].top >= 844 + TUTORIAL_IMAGE_PRELOAD_MARGIN_PX && imageRequests.has(url),
+                ),
+            ).toHaveLength(0);
+            expect(webpUrls.filter((url) => imageRequests.has(url)).length).toBeLessThan(TUTORIAL_STEP_IMAGE_IDS.length);
+            const initialDocumentHeight = await page.evaluate(() => document.documentElement.scrollHeight);
+
+            const imageTestIds = await stepImages.evaluateAll((images) => images.map((image) => image.dataset.testid));
+            for (const testId of imageTestIds) {
+                const image = page.getByTestId(testId);
+                await expect(image).toHaveCount(1);
+                await image.scrollIntoViewIfNeeded();
+                await expect(image).toHaveAttribute('data-loaded', 'true');
+                await expect
+                    .poll(() => image.evaluate((element) => (element as HTMLImageElement).complete && (element as HTMLImageElement).naturalWidth > 0))
+                    .toBe(true);
             }
+
+            expect(webpUrls.filter((url) => imageRequests.has(url))).toHaveLength(TUTORIAL_STEP_IMAGE_IDS.length);
+            expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(initialDocumentHeight);
         });
-
-        await page.goto(`${BASE_URL}/tutorial`, { waitUntil: 'domcontentloaded' });
-        await page.getByTestId('tutorial-step-one').waitFor({ state: 'visible' });
-        await page.waitForLoadState('load');
-        await page.evaluate(async () => {
-            await document.fonts?.ready;
-            await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-        });
-
-        const stepImages = page.getByTestId(/^(tutorial-step-image-[a-z_]+|tutorial-search-image)$/);
-        await expect(stepImages).toHaveCount(7);
-        const webpUrls = await stepImages.evaluateAll((images) =>
-            images.map((image) => {
-                const source = image.closest('[data-testid$="-picture"]').querySelector<HTMLSourceElement>('[data-testid$="-source"]');
-                return new URL(source.dataset.tutorialSrcSet, document.baseURI).href;
-            }),
-        );
-
-        const initialImages = await stepImages.evaluateAll((images) =>
-            images.map((image) => ({
-                loading: image.getAttribute('loading'),
-                loaded: image.dataset.loaded === 'true',
-                top: image.getBoundingClientRect().top,
-                bottom: image.getBoundingClientRect().bottom,
-            })),
-        );
-        expect(initialImages.filter((image) => image.top >= 844).every((image) => image.loading === 'lazy')).toBe(true);
-        expect(
-            initialImages
-                .filter((image) => image.top >= 844 + TUTORIAL_IMAGE_PRELOAD_MARGIN_PX)
-                .every((image) => !image.loaded),
-        ).toBe(true);
-        expect(
-            webpUrls.filter(
-                (url, index) =>
-                    initialImages[index].top >= 844 + TUTORIAL_IMAGE_PRELOAD_MARGIN_PX && imageRequests.has(url),
-            ),
-        ).toHaveLength(0);
-        expect(webpUrls.filter((url) => imageRequests.has(url)).length).toBeLessThan(7);
-        const initialDocumentHeight = await page.evaluate(() => document.documentElement.scrollHeight);
-
-        const imageTestIds = await stepImages.evaluateAll((images) => images.map((image) => image.dataset.testid));
-        for (const testId of imageTestIds) {
-            const image = page.getByTestId(testId);
-            await expect(image).toHaveCount(1);
-            await image.scrollIntoViewIfNeeded();
-            await expect(image).toHaveAttribute('data-loaded', 'true');
-            await expect
-                .poll(() => image.evaluate((element) => (element as HTMLImageElement).complete && (element as HTMLImageElement).naturalWidth > 0))
-                .toBe(true);
-        }
-
-        expect(webpUrls.filter((url) => imageRequests.has(url))).toHaveLength(7);
-        expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(initialDocumentHeight);
-    });
+    }
 });
 
 // loading spinner 只在极短窗口内可见，靠拦截请求人为拉长这个窗口，
