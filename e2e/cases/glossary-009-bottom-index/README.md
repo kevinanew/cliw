@@ -7,10 +7,10 @@
 ## 前置条件
 
 - 桌面 1440×900，公开页面，无账号。
-- `REPRO_GLOSSARY_BOTTOM=1` 单独运行此用例；官网修复后移除此开关纳入默认 CI。
+- 纳入默认 CI 的桌面用例。
 
 ## 验证命令
 
-`E2E_BASE_URL=https://web.shafayouxi.org/ REPRO_GLOSSARY_BOTTOM=1 pnpm run e2e:functional glossary-009-bottom-index --project=desktop`
+`E2E_BASE_URL=https://web.shafayouxi.org/ pnpm run e2e:functional glossary-009-bottom-index --project=desktop`
 
 关联问题：ac-gp/laiwan_io_web#1820。

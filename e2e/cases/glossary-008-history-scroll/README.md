@@ -4,8 +4,8 @@
 
 关联缺陷：[ac-gp/laiwan_io_web#1811](https://github.com/ac-gp/laiwan_io_web/issues/1811)。
 
-缺陷期间单独复现：
+默认 CI 的桌面用例。单独运行：
 
 ```sh
-E2E_BASE_URL=https://web.shafayouxi.org/ REPRO_GLOSSARY_SCROLL=1 pnpm run e2e:functional glossary-008-history-scroll --project=desktop
+E2E_BASE_URL=https://web.shafayouxi.org/ pnpm run e2e:functional glossary-008-history-scroll --project=desktop
 ```
