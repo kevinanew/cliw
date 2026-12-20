@@ -83,9 +83,9 @@ const PAGES = [
         path: '/tutorial',
         readyTestId: 'tutorial-step-one',
         expectedReadyText: {
-            zh: '一、注册一个新的AppleID并下载来玩:',
-            'zh-TW': '一、註冊一個新的AppleID並下載來玩:',
-            en: '1. Register a new Apple ID and download GoPlay360',
+            zh: '一、按需创建 Apple 账户',
+            'zh-TW': '一、視需要建立 Apple 帳號',
+            en: '1. Create an Apple Account if needed',
         },
     },
     {

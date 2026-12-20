@@ -1,4 +1,4 @@
-const { test, expect } = require('@playwright/test');
+import { test, expect } from '@playwright/test';
 
 test('HOME-005: 从 Apple 弹窗进入下载教程并返回', async ({ page }) => {
     await test.step('打开中文首页的 Apple 下载弹窗', async () => {
@@ -20,7 +20,7 @@ test('HOME-005: 从 Apple 弹窗进入下载教程并返回', async ({ page }) =
         const firstStep = page.getByTestId('tutorial-step-one');
         await expect(firstStep).toHaveCount(1);
         await expect(firstStep).toBeVisible();
-        await expect(firstStep).toContainText('AppleID');
+        await expect(firstStep).toHaveText('一、按需创建 Apple 账户');
     });
 
     await test.step('浏览器返回首页后仍能重新打开弹窗', async () => {
