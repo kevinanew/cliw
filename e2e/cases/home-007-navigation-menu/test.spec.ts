@@ -20,9 +20,9 @@ test('HOME-007: 主导航进入学习页并通过品牌链接返回', async ({ p
             mobile ? 'navbar-mobile-menu-item-navbar_learning' : 'navbar-link-navbar_learning',
         );
         await expect(link).toHaveCount(1);
-        await expect(link).toHaveAttribute('href', '/learning');
+        await expect(link).toHaveAttribute('href', '/learning?lang=zh');
         await link.click();
-        await expect(page).toHaveURL((url) => url.pathname === '/learning' && url.searchParams.get('lang') === 'zh');
+        await expect(page).toHaveURL((url) => url.pathname === '/learning' && url.search === '?lang=zh');
         await expect(page.getByTestId('learning-page')).toHaveCount(1);
         await expect(page.getByTestId('learning-page')).toBeVisible();
         if (mobile) {
@@ -33,9 +33,9 @@ test('HOME-007: 主导航进入学习页并通过品牌链接返回', async ({ p
     await test.step('点击品牌链接返回首页，保留语言', async () => {
         const home = page.getByTestId('navbar-home-link');
         await expect(home, '品牌首页链接需要部署 navbar-home-link 标识').toHaveCount(1);
-        await expect(home).toHaveAttribute('href', '/');
+        await expect(home).toHaveAttribute('href', '/?lang=zh');
         await home.click();
-        await expect(page).toHaveURL((url) => url.pathname === '/' && url.searchParams.get('lang') === 'zh');
+        await expect(page).toHaveURL((url) => url.pathname === '/' && url.search === '?lang=zh');
         await expect(page.getByTestId('home-title')).toHaveCount(1);
         await expect(page.getByTestId('home-title')).toBeVisible();
     });
