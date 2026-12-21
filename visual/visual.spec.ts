@@ -464,13 +464,13 @@ test.describe('glossary index active state', () => {
 });
 
 test.describe('glossary VPIP index navigation', () => {
-    for (const locale of ['zh', 'zh-TW', 'en']) {
+    for (const [locale, letter] of [['zh', 'Z'], ['zh-TW', 'Z'], ['en', 'V']]) {
         for (const viewport of [
             { label: 'desktop', width: 1440, height: 900 },
             { label: 'tablet', width: 768, height: 1024 },
             { label: 'mobile', width: 375, height: 812 },
         ]) {
-            test(`${locale} ${viewport.label} keeps the V group and VPIP below the sticky index`, async ({
+            test(`${locale} ${viewport.label} keeps the ${letter} group and VPIP below the sticky index`, async ({
                 page,
                 context,
             }) => {
@@ -489,15 +489,16 @@ test.describe('glossary VPIP index navigation', () => {
                 await page.goto(scenario.url, { waitUntil: 'domcontentloaded' });
                 await prepareAfterNavigate(page, scenario);
 
-                const index = page.getByTestId('glossary-letter-V');
+                const index = page.getByTestId(`glossary-letter-${letter}`);
                 await index.click();
                 await expect(index).toHaveAttribute('aria-current', 'true');
+                await expect(page.getByTestId(`glossary-group-${letter}`).getByTestId('glossary-term-vpip')).toBeVisible();
 
-                const layout = await page.evaluate(() => {
+                const layout = await page.evaluate((letter) => {
                     const stickyBottom = document
                         .querySelector('[data-testid="glossary-sticky-index"]')
                         .getBoundingClientRect().bottom;
-                    const group = document.querySelector('[data-testid="glossary-group-V"]');
+                    const group = document.querySelector(`[data-testid="glossary-group-${letter}"]`);
                     const term = document.querySelector('[data-testid="glossary-term-vpip"]');
                     const groupRect = group.getBoundingClientRect();
                     const termRect = term.getBoundingClientRect();
@@ -510,7 +511,7 @@ test.describe('glossary VPIP index navigation', () => {
                         stickyBottom,
                         viewportHeight: window.innerHeight,
                     };
-                });
+                }, letter);
 
                 expect(layout.groupPosition).not.toBe('absolute');
                 expect(layout.termPosition).not.toBe('absolute');
