@@ -30,10 +30,8 @@
 
 ## 关联问题与复现命令
 
-关联 ac-gp/laiwan_io_web#2135。修复前独立运行反馈案例，不加入默认功能测试。在 `e2e/` 安装依赖后执行：
+关联 ac-gp/laiwan_io_web#2135。修复后已纳入默认功能测试。在 `e2e/` 安装依赖后可独立执行：
 
 ```sh
-E2E_BASE_URL="$TARGET_URL" pnpm exec playwright test --config cases/tutorial-003-cross-tab-navigation-language/feedback.config.ts
+E2E_BASE_URL="$TARGET_URL" pnpm run e2e:functional tutorial-003-cross-tab-navigation-language/test.spec.ts
 ```
-
-修复部署后将 `feedback.spec.ts` 改名为 `test.spec.ts`、删除独立配置，并同步更新 TUTORIAL-001 中旧的裸链接断言，然后以默认功能测试配置复测。

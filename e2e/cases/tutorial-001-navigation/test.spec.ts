@@ -19,7 +19,7 @@ test('TUTORIAL-001: 教程导航进入术语页并返回', async ({ page }, test
             mobile ? 'mobile-nav-link-glossary' : 'tutorial-nav-link-navbar_terminology_list',
         );
         await expect(link).toHaveCount(1);
-        await expect(link).toHaveAttribute('href', '/glossary');
+        await expect(link).toHaveAttribute('href', '/glossary?lang=zh');
         await link.click();
         await expect(page).toHaveURL((url) => url.pathname === '/glossary' && url.searchParams.get('lang') === 'zh');
         await expect(page.getByTestId('glossary-header')).toHaveCount(1);
