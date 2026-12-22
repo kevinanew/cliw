@@ -25,10 +25,10 @@
 | 业务目标 | data-testid | 状态 |
 | --- | --- | --- |
 | 下载入口与弹窗 | `ios-download-trigger`、`ios-download-modal` | 已确认 |
-| 弹窗内指向 `/tutorial` 的链接 | `ios-download-modal-tutorial-link` | **建议标识，当前缺失，需业务源码补齐** |
+| 弹窗内指向 `/tutorial?lang=zh` 的链接 | `ios-download-modal-tutorial-link` | 已确认 |
 | 教程第一步 | `tutorial-step-one` | 已确认 |
 | 首页标题 | `home-title` | 已确认 |
 
 ## 关联问题
 
-ISSUE-002：当前部署的教程链接没有 test ID。案例在唯一性断言处明确失败；后续导航及返回断言已编写，需补齐标识并部署后实测。直接访问教程页的检查不替代本案例的入口点击。
+ISSUE-002：教程入口已补齐 test ID。关联 ac-gp/laiwan_io_web#2133，教程链接需携带来源语言参数，跨标签页保留语言由 HOME-011 验证。
