@@ -17,7 +17,7 @@
 | 步骤 | 操作 | 预期结果 |
 | --- | --- | --- |
 | 1 | 打开中文首页 | 首页标题可见 |
-| 2 | 点击第二组教程入口 | 进入 `/h5-tutorial/laiwanpai-com?lang=zh`，保留语言 |
+| 2 | 点击第二组教程入口 | 入口 href 为 `/h5-tutorial/laiwanpai-com?lang=zh`，点击进入该语言的教程 |
 | 3 | 检查教程介绍和第一步中的链接 | 两处 H5 地址均使用 HTTPS，显示文字与目标地址一致 |
 | 4 | 浏览器返回 | 回到中文首页，第二组入口可见 |
 
@@ -28,10 +28,10 @@
 | 业务目标 | data-testid | 状态 |
 | --- | --- | --- |
 | 首页标题 | `home-title` | 已确认 |
-| 指向 `/h5-tutorial/laiwanpai-com` 的首页链接 | `h5-tutorial-link-laiwanpai-com` | **建议标识，当前缺失，需业务源码补齐** |
+| 指向 `/h5-tutorial/laiwanpai-com?lang=zh` 的首页链接 | `h5-tutorial-link-laiwanpai-com` | 已确认 |
 | 教程介绍链接 | `h5-tutorial-url-link-0` | 已确认 |
 | 教程第一步链接 | `h5-tutorial-url-link-1` | 已确认 |
 
 ## 关联问题
 
-ISSUE-003：现有两组 `h5-tutorial-text`、`h5-version-block` 各重复两次，链接自身无 test ID，不能唯一定位第二组。案例在入口唯一性断言处明确失败；需补齐业务标识并部署后验证后续流程。
+关联 ac-gp/laiwan_io_web#2131。第二组安装教程入口已具有唯一 test ID，链接需携带来源语言。跨标签页场景由 HOME-010 验证。
