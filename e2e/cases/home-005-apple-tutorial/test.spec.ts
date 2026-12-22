@@ -11,10 +11,9 @@ test('HOME-005: 从 Apple 弹窗进入下载教程并返回', async ({ page }) =
     });
 
     await test.step('点击中国大陆下载教程入口', async () => {
-        // 待网站源码补齐此标识；缺失时明确失败，不改用链接文字或 CSS 绕过。
         const tutorial = page.getByTestId('ios-download-modal-tutorial-link');
-        await expect(tutorial, 'ISSUE-002：Apple 弹窗教程入口缺少唯一 test ID，需在网站源码补齐').toHaveCount(1);
-        await expect(tutorial).toHaveAttribute('href', '/tutorial');
+        await expect(tutorial).toHaveCount(1);
+        await expect(tutorial).toHaveAttribute('href', '/tutorial?lang=zh');
         await tutorial.click();
         await expect(page).toHaveURL((url) => url.pathname === '/tutorial' && url.searchParams.get('lang') === 'zh');
         const firstStep = page.getByTestId('tutorial-step-one');
