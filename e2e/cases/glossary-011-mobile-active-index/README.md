@@ -18,12 +18,10 @@
 | 2 | 纵向滚动到真实页底 | Z 组进入视口，Z 成为当前高亮字母 |
 | 3 | 不操作横向索引 | Z 字母完整可见 |
 
-## 验证命令
+## 关联问题与验证命令
 
-当前独立反馈用例暂不纳入默认 CI，在 `e2e/` 目录下运行：
+关联 ac-gp/laiwan_io_web#2139，已纳入默认功能测试。在 `e2e/` 安装依赖后可单独执行：
 
 ```sh
-E2E_BASE_URL=https://web.shafayouxi.org/ pnpm exec playwright test --config cases/playwright.feedback.config.js glossary-011-mobile-active-index --project=mobile
+E2E_BASE_URL=https://web.shafayouxi.org/ pnpm run e2e:functional glossary-011-mobile-active-index/test.spec.ts --project=mobile
 ```
-
-修复后验证通过，将 `feedback.spec.ts` 改名为 `test.spec.ts`，由默认功能用例配置自动收集，并移除独立反馈配置。
