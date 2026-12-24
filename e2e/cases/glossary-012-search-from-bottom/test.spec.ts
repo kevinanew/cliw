@@ -40,7 +40,6 @@ for (const { language, query, height } of searches) {
 }
 
 // 窄桌面宽度下英文字母索引换成两行，固定栏从 116px 增高到 150px。
-// 缺陷修复部署前只在设置 REPRO_BUGS=1 时运行，默认功能测试跳过。
 const narrowDesktopSearches = [
     { language: 'zh', query: '同花' },
     { language: 'zh-TW', query: '同花' },
@@ -50,7 +49,6 @@ const narrowDesktopSearches = [
 for (const width of [770, 800, 820]) {
     for (const { language, query } of narrowDesktopSearches) {
         test(`GLOSSARY-012 ${language} ${width}x600 在列表底部粘贴 ${query} 后首项可见`, async ({ page, context, baseURL }) => {
-            test.skip(!process.env.REPRO_BUGS, '复现用例：设置 REPRO_BUGS=1 单独运行');
             await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(baseURL).origin });
             await page.setViewportSize({ width, height: 600 });
             await page.goto(`/glossary?lang=${language}`);
