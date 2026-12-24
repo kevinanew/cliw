@@ -1,7 +1,5 @@
 const { expect, test } = require('@playwright/test');
 
-// 缺陷修复部署前本用例预期失败，默认 CI 跳过；设置 REPRO_BUGS=1 单独运行。
-test.skip(process.env.REPRO_BUGS !== '1', '缺陷复现用例：设置 REPRO_BUGS=1 后单独运行');
 test.beforeEach(({}, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop', '视口在用例内固定，只需运行一个 project');
 });

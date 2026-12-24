@@ -25,11 +25,11 @@
 
 ## 运行
 
-缺陷修复部署前预期失败，默认 CI 跳过。修复部署并验证通过后删除门控。
+缺陷修复已部署并验证通过，本用例随默认功能测试运行。
 
 ```sh
 cd e2e
-REPRO_BUGS=1 pnpm run e2e:functional glossary-013-definition-back-focus/test.spec.ts
+pnpm run e2e:functional glossary-013-definition-back-focus/test.spec.ts
 ```
 
 ## 关联问题
