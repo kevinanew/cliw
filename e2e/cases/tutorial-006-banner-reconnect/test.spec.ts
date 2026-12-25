@@ -1,8 +1,6 @@
 const { expect, test } = require('@playwright/test');
 
 test.beforeEach(({}, testInfo) => {
-    // 缺陷尚未修复：仅在显式复现时运行，避免默认 CI 失败。
-    test.skip(!process.env.REPRO_BUGS, '复现 ac-gp/laiwan_io_web#2180 时设置 REPRO_BUGS=1');
     test.skip(testInfo.project.name !== 'desktop', '顶部横幅只在桌面宽度显示');
 });
 
