@@ -1,8 +1,5 @@
 import { test, expect } from '@playwright/test';
 
-// 缺陷修复部署并验证通过前，默认 CI 跳过本用例。
-test.skip(!process.env.REPRO_BUGS, 'ac-gp/laiwan_io_web#2178 修复前仅用于复现');
-
 for (const language of ['zh', 'zh-TW', 'en']) {
     test(`HOME-012 ${language} 页面加载失败后后退恢复上一页`, async ({ page, context }, testInfo) => {
         const tutorialUrl = new RegExp(`/h5-tutorial/laiwan-life\\?lang=${language}$`);
