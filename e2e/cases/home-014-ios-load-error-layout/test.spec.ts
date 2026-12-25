@@ -22,10 +22,7 @@ async function homeLayout(page: Page) {
 }
 
 for (const language of ['zh', 'zh-TW', 'en']) {
-    // 缺陷尚未修复：仅在显式复现时运行，避免默认 CI 失败。
     test.describe(`HOME-014 ${language}`, () => {
-        test.skip(!process.env.REPRO_BUGS, '复现 ac-gp/laiwan_io_web#2181 时设置 REPRO_BUGS=1');
-
         test('iOS 下载弹窗加载失败不改变首页布局，并可就地重试', async ({ page, context }) => {
             await page.goto(`/?lang=${language}`);
             await page.waitForLoadState('networkidle');
