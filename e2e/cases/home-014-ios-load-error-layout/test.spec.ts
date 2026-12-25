@@ -39,7 +39,9 @@ for (const language of ['zh', 'zh-TW', 'en']) {
             await expect(error).toBeVisible();
             await expect(trigger).toHaveAttribute('aria-busy', 'false');
 
-            expect(await homeLayout(page)).toEqual(before);
+            // 移开指针，避免按钮悬停放大影响尺寸比较。
+            await page.mouse.move(0, 0);
+            await expect.poll(() => homeLayout(page)).toEqual(before);
 
             // 失败提示紧邻按钮下方，且不超出页面左右边缘。
             const button = (await trigger.boundingBox())!;
