@@ -29,8 +29,6 @@ const languageCases = [
 
 for (const { languages, expected } of languageCases) {
     test(`HOME-012: 首选语言 ${languages.join(', ')} 首访显示 ${expected}`, async ({ page }) => {
-        test.skip(!process.env.REPRO_BUGS, '复现用例：设置 REPRO_BUGS=1 单独运行');
-
         await test.step('设置浏览器首选语言后，不带语言参数和 Cookie 打开首页', async () => {
             // Playwright 的 locale 只能设置一种语言，这里直接替换完整的语言列表。
             await page.addInitScript((preferred) => {
