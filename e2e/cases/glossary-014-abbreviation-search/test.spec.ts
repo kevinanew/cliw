@@ -1,8 +1,5 @@
 import { test, expect } from '@playwright/test';
 
-// 缺陷修复部署并验证通过前，默认 CI 跳过本用例。
-test.skip(!process.env.REPRO_BUGS, 'ac-gp/laiwan_io_web#2175 修复前仅用于复现');
-
 const slugs = {
     en: { UTG: 'underthegun', MTT: 'multitabletournament', SPR: 'stacktopotratio', SB: 'smallblind' },
     chinese: { UTG: 'qiangkouwei', MTT: 'duozhuodingshibisai', SPR: 'choumayudichibi', SB: 'xiaomangzhu' },

@@ -25,11 +25,11 @@
 
 ## 运行
 
-缺陷修复前，默认功能测试跳过本用例。复现时运行：
+本用例随默认功能测试运行，单独执行：
 
 ```sh
 cd e2e
-REPRO_BUGS=1 pnpm run e2e:functional glossary-014-abbreviation-search/test.spec.ts
+pnpm run e2e:functional glossary-014-abbreviation-search/test.spec.ts
 ```
 
 ## 关联问题
