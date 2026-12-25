@@ -30,11 +30,11 @@
 
 ## 运行
 
-缺陷尚未修复，默认跳过。复现时运行：
+缺陷修复已部署并验证通过，本用例随默认功能测试运行。
 
 ```sh
 cd e2e
-REPRO_BUGS=1 pnpm run e2e:functional home-013-load-error-contrast/test.spec.ts
+pnpm run e2e:functional home-013-load-error-contrast/test.spec.ts
 ```
 
 ## 关联问题

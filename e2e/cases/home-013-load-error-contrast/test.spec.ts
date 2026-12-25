@@ -48,10 +48,7 @@ async function lowestContrast(page: Page, message: Locator): Promise<number> {
 }
 
 for (const language of ['zh', 'zh-TW', 'en']) {
-    // 缺陷尚未修复：仅在显式复现时运行，避免默认 CI 失败。
     test.describe(`HOME-013 ${language}`, () => {
-        test.skip(!process.env.REPRO_BUGS, '复现 ac-gp/laiwan_io_web#2179 时设置 REPRO_BUGS=1');
-
         test('整页加载失败提示在浅色背景上清晰可读', async ({ page, context }, testInfo) => {
             await page.goto(`/tutorial?lang=${language}`);
             await page.waitForLoadState('networkidle');
