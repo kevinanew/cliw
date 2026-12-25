@@ -19,13 +19,6 @@
 | 1 | 设置首选语言后打开首页 | 首页标题可见 |
 | 2 | 读取页面语言 | `zh-Hans-*` 为简中；`zh-Hant-*` 为繁中；无标记的 `zh-HK/TW/MO` 为繁中、`zh-CN` 为简中；多语言以第一项为准 |
 
-修复部署前用 `REPRO_BUGS=1` 单独运行，预期 `zh-Hans-HK/TW/MO` 开头的用例失败：
-
-```sh
-cd e2e
-REPRO_BUGS=1 E2E_BASE_URL="$TARGET_URL" pnpm run e2e:functional home-012-browser-language-script/test.spec.ts --project=desktop
-```
-
 ## 定位契约
 
 | 业务目标 | data-testid | 状态 |
