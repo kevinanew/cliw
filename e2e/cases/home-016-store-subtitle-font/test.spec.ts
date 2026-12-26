@@ -6,9 +6,13 @@ const languages = [
     { language: 'zh-TW', iosSubtitle: '(支援 iOS)', androidSubtitle: '(支援安卓)' },
 ];
 
-/** 读取已经定位的副标题字号，单位是 CSS 像素。 */
+/** 读取当前副标题的字号，单位是 CSS 像素。 */
 async function measureFontSize(subtitle: Locator) {
-    return subtitle.evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
+    // 下载索引返回时会替换安卓按钮。在同一次浏览器调用中定位和测量，避免读取已脱离页面的旧节点。
+    return subtitle.evaluateAll((elements) => {
+        if (elements.length !== 1) throw new Error('应恰好找到一个副标题');
+        return Number.parseFloat(getComputedStyle(elements[0]).fontSize);
+    });
 }
 
 /** 在已经定位的 iOS 按钮内测量当前语言的副标题文字。 */
