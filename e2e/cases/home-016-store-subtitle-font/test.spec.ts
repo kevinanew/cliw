@@ -1,4 +1,4 @@
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const languages = [
     { language: 'en', iosSubtitle: '(Supports iOS)', androidSubtitle: '(Supports Android)' },
@@ -6,13 +6,16 @@ const languages = [
     { language: 'zh-TW', iosSubtitle: '(支援 iOS)', androidSubtitle: '(支援安卓)' },
 ];
 
-/** 读取当前副标题的字号，单位是 CSS 像素。 */
-async function measureFontSize(subtitle: Locator) {
-    // 下载索引返回时会替换安卓按钮。在同一次浏览器调用中定位和测量，避免读取已脱离页面的旧节点。
-    return subtitle.evaluateAll((elements) => {
-        if (elements.length !== 1) throw new Error('应恰好找到一个副标题');
+const androidSubtitleSelector = '[data-testid="download-button-icon-subtitle"]';
+const webSubtitleSelector = '[data-testid="h5-play-link-laiwan-life"] [data-testid="h5-button-subtitle"]';
+
+/** 在页面内同步定位并测量副标题，避免索引返回时按钮被替换，导致读取到旧节点。 */
+async function measureFontSize(page: Page, selector: string) {
+    return page.evaluate((subtitleSelector) => {
+        const elements = document.querySelectorAll(subtitleSelector);
+        if (elements.length !== 1) throw new Error(`应恰好找到一个副标题：${subtitleSelector}`);
         return Number.parseFloat(getComputedStyle(elements[0]).fontSize);
-    });
+    }, selector);
 }
 
 /** 在已经定位的 iOS 按钮内测量当前语言的副标题文字。 */
@@ -36,8 +39,8 @@ for (const { language, iosSubtitle, androidSubtitle } of languages) {
 
         const homeTitle = page.getByTestId('home-title');
         const iosButton = page.getByTestId('ios-download-trigger');
-        const android = page.getByTestId('download-button-icon-subtitle');
-        const web = page.getByTestId('h5-play-link-laiwan-life').getByTestId('h5-button-subtitle');
+        const android = page.locator(androidSubtitleSelector);
+        const web = page.locator(webSubtitleSelector);
 
         await test.step('打开指定语言的首页并确认三个副标题', async () => {
             await page.setViewportSize({ width: 390, height: 844 });
@@ -55,8 +58,8 @@ for (const { language, iosSubtitle, androidSubtitle } of languages) {
                 await page.setViewportSize({ width, height: 844 });
                 const [iosSize, androidSize, webSize] = await Promise.all([
                     measureIosSubtitleFont(iosButton, iosSubtitle),
-                    measureFontSize(android),
-                    measureFontSize(web),
+                    measureFontSize(page, androidSubtitleSelector),
+                    measureFontSize(page, webSubtitleSelector),
                 ]);
 
                 expect.soft(webSize, '网页版按钮副标题基准字号').toBe(10);
