@@ -22,6 +22,7 @@ for (const language of languages) {
             await test.step('打开术语表并用键盘输入 flu', async () => {
                 await page.setViewportSize({ width: transition.from.width, height: 750 });
                 await page.goto(`/glossary?lang=${language.code}`, { waitUntil: 'domcontentloaded' });
+                console.log('GLOSSARY-015 实际构建：', await page.locator('meta[name="build-version"]').getAttribute('content'));
                 await expect(originalInput).toHaveCount(1);
                 await expect(visibleInput).toHaveCount(1);
                 await originalInput.click();
