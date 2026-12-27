@@ -2,6 +2,10 @@ import { expect, test, type Page } from '@playwright/test';
 
 test.describe.configure({ mode: 'parallel' });
 
+test.beforeEach(({}, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile', '转屏用例仅在触屏移动项目运行');
+});
+
 async function androidPosition(page: Page) {
     return page.locator('#h5-android').evaluate((title) => {
         const { top, bottom } = title.getBoundingClientRect();
@@ -40,7 +44,7 @@ for (const motion of ['reduce', 'no-preference'] as const) {
                     }));
                     await expect(page).toHaveURL(/#h5-android$/);
                     const build = await page.locator('meta[name="build-version"]').getAttribute('content');
-                    console.log('实际构建与横屏标题位置', build, await androidPosition(page));
+                    console.log('TUTORIAL-007 实际构建与横屏标题位置', build, await androidPosition(page));
                     await expect.poll(() => androidPosition(page), { message: '横屏标题完整可见并按锚点偏移对齐', timeout: 8200 })
                         .toMatchObject({ visible: true, aligned: true });
                 });
