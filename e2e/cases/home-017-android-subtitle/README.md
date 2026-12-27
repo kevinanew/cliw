@@ -1,6 +1,6 @@
 # HOME-017 窄屏安卓下载副标题
 
-[官网问题 ac-gp/laiwan_io_web#2342](https://github.com/ac-gp/laiwan_io_web/issues/2342) 的修复前独立复现。用现有移动 Chromium 匿名访问已部署的 HTTPS 首页，使用真实页面和静态资源。
+[官网问题 ac-gp/laiwan_io_web#2342](https://github.com/ac-gp/laiwan_io_web/issues/2342) 的默认回归。用现有移动 Chromium 匿名访问已部署的 HTTPS 首页，使用真实页面和静态资源。
 
 ## 步骤和预期
 
@@ -10,12 +10,12 @@
 
 使用 `download-button-icon-image` 和 `download-button-icon-subtitle` 定位。通过浏览器 Range 获取每行文字的渲染位置，排除文字容器的空白。失败截图只留在本地测试报告中。
 
-## 单独复现
+## 单独运行
 
 在 `e2e/` 配置 `E2E_BASE_URL` 指向 Staging 后运行。
 
 ```sh
-pnpm exec playwright test --config cases/home-017-android-subtitle/android.repro.config.ts --workers 3
+pnpm exec playwright test --config cases/playwright.config.js --project=mobile cases/home-017-android-subtitle
 ```
 
-当前独立配置只运行上述九项。现有的默认配置继续发现 `test.spec.ts` 和 `test.spec.js`。修复通过实站复测后再接入默认回归。
+默认功能检查运行九项移动验证，并在日志记录页面实际构建和间距。

@@ -8,7 +8,8 @@ const languages = [
 
 for (const { language, subtitle } of languages) {
     for (const width of [320, 344, 360]) {
-        test(`HOME-017 ${language} ${width} px 安卓下载图标不遮挡副标题`, async ({ page }) => {
+        test(`HOME-017 ${language} ${width} px 安卓下载图标不遮挡副标题`, async ({ page }, testInfo) => {
+            test.skip(testInfo.project.name !== 'mobile', '此案例覆盖触屏移动首页');
             await page.setViewportSize({ width, height: 640 });
             await page.goto(`/?lang=${language === 'en' ? 'zh' : language}`, { waitUntil: 'domcontentloaded' });
 
@@ -41,6 +42,8 @@ for (const { language, subtitle } of languages) {
                     .map((rect) => Math.max(rect.left - iconBounds.right, iconBounds.left - rect.right));
                 return gaps.length ? Math.min(...gaps) : 0;
             });
+            const build = await page.locator('meta[name="build-version"]').getAttribute('content');
+            console.log('HOME-017 实际构建', build, { language, width, gap });
             expect(gap, `${width} px 时图标与「${subtitle}」的间距应非负`).toBeGreaterThanOrEqual(0);
         });
     }
