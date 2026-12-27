@@ -1,4 +1,7 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Request } from '@playwright/test';
+
+// 超过分块两次退避重试的合计时间（300 ms + 600 ms）。
+const recoveryQuietMs = 1_200;
 
 let fallback: { body: Buffer; contentType: string; status: number };
 
@@ -24,16 +27,27 @@ for (const lang of ['zh', 'zh-TW', 'en']) {
                 let failures = 0;
                 let recovered = false;
                 const chunkPath = new RegExp(`^/assets/${chunk}\\.[a-f0-9]+\\.js$`);
+                // 只跟踪本次恢复相关的请求。无关的后台连接不影响页面是否可用。
+                const pending = new Set<Request>();
+                let lastCompletion = 0;
+                const finishRequest = (request: Request) => {
+                    if (pending.delete(request)) lastCompletion = performance.now();
+                };
+                page.on('requestfinished', finishRequest);
+                page.on('requestfailed', finishRequest);
                 await page.route('**/*', async (route) => {
                     const request = route.request();
                     const url = new URL(request.url());
                     if (url.origin !== origin) return route.continue();
-                    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) {
+                    const mainDocument = request.isNavigationRequest() && request.frame() === page.mainFrame();
+                    const targetChunk = chunkPath.test(url.pathname);
+                    if (mainDocument || targetChunk) pending.add(request);
+                    if (mainDocument) {
                         // 记录首次文档加一次重试。第三次请求在浏览器本地结束，不让异常页面持续请求。
                         documents += 1;
                         if (documents > 2) return route.fulfill({ status: 204 });
                     }
-                    if (chunkPath.test(url.pathname) && !recovered && (persistent || failures === 0)) {
+                    if (targetChunk && !recovered && (persistent || failures === 0)) {
                         failures += 1;
                         return route.fulfill(fallback);
                     }
@@ -42,14 +56,14 @@ for (const lang of ['zh', 'zh-TW', 'en']) {
 
                 await page.goto(`${home ? '/' : '/tutorial'}?lang=${lang}`, { waitUntil: 'commit' });
                 await expect.poll(() => failures).toBeGreaterThan(0);
-                // 等待分块的自动重试和页面替换结束。最长观察窗口覆盖两次退避重试。
+                // 请求结束后仍观察完整的重试窗口。若有第三份文档，立即交给下方次数断言。
                 await expect.poll(async () => {
                     if (documents > 2) return true;
+                    if (pending.size || performance.now() - lastCompletion < recoveryQuietMs) return false;
                     if (home) return failures >= 1 && await page.getByTestId('home-title').isVisible();
                     const target = persistent ? 'route-load-retry' : 'tutorial-step-one';
                     return page.getByTestId(target).isVisible();
                 }).toBe(true);
-                await page.waitForLoadState('networkidle');
                 expect(documents, '只允许首次文档和一次自动恢复').toBeLessThanOrEqual(2);
 
                 // 首页的后台预取不应破坏首页。真正进入受影响的路由时才需要显示重试入口。
