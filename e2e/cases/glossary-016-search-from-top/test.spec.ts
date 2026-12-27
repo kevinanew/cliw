@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test';
 
+test.beforeEach(({}, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', '短桌面视口在用例内固定，只需运行桌面项目');
+});
+
 const searches = [
     { language: 'zh', width: 1000, height: 520, term: '同花顺' },
     { language: 'zh-TW', width: 1000, height: 520, term: '同花順' },
@@ -15,7 +19,7 @@ for (const { language, width, height, term } of searches) {
 
         await test.step('停留在术语表顶部，点击搜索框露在视口内的部分', async () => {
             await expect(items.first()).toBeAttached();
-            console.log('实际构建', await page.locator('meta[name="build-version"]').getAttribute('content'));
+            console.log('GLOSSARY-016 实际构建', await page.locator('meta[name="build-version"]').getAttribute('content'));
             await expect(input).toBeInViewport();
             expect(await page.evaluate(() => window.scrollY)).toBe(0);
             // 定位器点击会先把整个输入框滚入视口，改变短窗口下的起始位置。
