@@ -1,5 +1,11 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
+test.describe.configure({ mode: 'parallel' });
+
+test.beforeEach(({}, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', '固定窗口宽度和键盘操作，仅在桌面项目运行');
+});
+
 const drawerWidth = 599;
 const desktopWidth = 600;
 const widths = [drawerWidth, desktopWidth];
@@ -26,7 +32,7 @@ for (const language of ['zh', 'zh-TW', 'en']) {
                     await page.setViewportSize({ width: from, height: 520 });
                     await page.goto(`/tutorial?lang=${language}`, { waitUntil: 'domcontentloaded' });
                     await expect(page.getByTestId('tutorial-step-one')).toBeVisible();
-                    console.log('实际构建', await page.locator('meta[name="build-version"]').getAttribute('content'));
+                    console.log('TUTORIAL-008 实际构建', await page.locator('meta[name="build-version"]').getAttribute('content'));
                     if (from === drawerWidth) await menu.click();
                     await tabToLearning(page, from === drawerWidth ? mobileLink : desktopLink);
                 });
