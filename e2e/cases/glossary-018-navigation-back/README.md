@@ -1,17 +1,22 @@
-# 术语表从学习页后退时可见词条和索引错位
+# GLOSSARY-018 导航离开后回到术语表原阅读位置
 
-三语桌面 1280×600 和移动 412×915。打开术语列表后滚到约 3000 px，取视口中部的实际词条，分别从导航进入学习页或打开词条详情，再通过浏览器后退。
+## 步骤和预期
 
-12 项中 5 项失败、7 项通过。三语桌面从学习页后退都丢失选取的词条，且高亮分组位于视口外。简繁移动端丢失原词条。英文移动对照与六组详情返回均通过。
+覆盖简体中文、繁体中文、英文的 1280×600 桌面和 412×915 触屏视口。
+
+1. 打开术语表，滚动到约 3000 CSS 像素，等待字体和布局更新。
+2. 仅从可见分组中选取视口中部的实际词条，避免提前排版远处的分组。
+3. 从顶部导航进入学习页后按浏览器后退。对照组改为打开所选词条详情后再后退。
+4. 返回后原词条应完整出现在吸顶索引下方，高亮的分组也应处于可见范围内。无需额外滚动。
 
 ## 运行
 
-预先配置 `E2E_BASE_URL` 为已部署的 HTTPS 测试站根地址，使用 Playwright Chromium。反馈阶段采用独立配置，默认测试不收集此文件。
+设置 `E2E_BASE_URL` 为授权的 HTTPS Staging 根地址，在 `e2e/` 下使用 Chromium 运行。
 
 ```sh
-cd e2e
-pnpm install --frozen-lockfile
-pnpm exec playwright test --config cases/glossary-018-navigation-back/back.repro.config.ts --workers 3
+pnpm run e2e:functional glossary-018-navigation-back/test.spec.ts
 ```
 
-关联 ac-gp/laiwan_io_web#2363。
+## 关联问题
+
+[官网 Issue #2363](https://github.com/ac-gp/laiwan_io_web/issues/2363) · [独立反馈 #362](https://github.com/kevinanew/cliw/pull/362) · [官网修复 #2396](https://github.com/ac-gp/laiwan_io_web/pull/2396)
