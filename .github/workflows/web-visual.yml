@@ -50,3 +50,18 @@ jobs:
         run: pnpm run typecheck:animation && pnpm run test:scenarios && pnpm run test:flake-metrics
       - name: Compare screenshots
         run: pnpm run test:ci
+      - name: 核对并提取本次受影响的公开横幅区域
+        id: verify_banner
+        if: failure() && github.event_name == 'pull_request' && github.head_ref == 'ci/web-354-capture-new-banner'
+        run: node inspect-banner.mts
+      - name: 留存三语横幅像素和全图校验值
+        if: failure() && steps.verify_banner.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: banner-${{ matrix.locale }}
+          path: |
+            visual/verified/banner.png
+            visual/verified/difference.png
+            visual/verified/summary.json
+          retention-days: 1
+          if-no-files-found: error
