@@ -8,7 +8,10 @@ async function jumpToZ(page: Page, nextLabel: string, mobile: boolean) {
     const end = page.getByTestId('glossary-letter-Z');
     if (mobile) {
         const next = page.getByRole('button', { name: nextLabel });
-        for (let n = 0; n < 10 && await next.isEnabled(); n++) {
+        for (let n = 0; n < 10; n++) {
+            // 翻到末页后，索引位置可能已更新而右箭头的禁用状态仍在等待滚动事件。
+            const atEnd = await end.evaluate((el) => el.getBoundingClientRect().right <= el.parentElement!.getBoundingClientRect().right);
+            if (atEnd) break;
             const left = await end.evaluate((el) => el.getBoundingClientRect().left);
             await next.click();
             await expect.poll(() => end.evaluate((el) => el.getBoundingClientRect().left)).toBeLessThan(left);
