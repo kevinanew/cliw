@@ -7,7 +7,6 @@ const scenarios = [
 ];
 
 test.beforeEach(({}, testInfo) => {
-    test.skip(process.env.WEB_BUG_2459 !== '1', '反馈阶段须显式启用此复现用例');
     test.skip(testInfo.project.name !== 'desktop', '使用固定的窄窗口和原报告中的鼠标操作');
 });
 
@@ -24,6 +23,10 @@ for (const { title, height, scrollOffset } of scenarios) {
             await page.goto('/glossary?lang=zh', { waitUntil: 'domcontentloaded' });
             await expect(heading).toHaveCount(1);
             await expect(heading).toHaveText('德州扑克术语表');
+            // 标题会先于词库出现。词条加载前滚动可能命中页脚，随后被浏览器锚定到新页底。
+            await expect(page.getByTestId(/^glossary-term-name-/).first()).toBeAttached();
+            const buildVersion = await page.locator('meta[name="build-version"]').getAttribute('content');
+            console.log('GLOSSARY-019 实际构建：', buildVersion);
             await expect(menuButton).toHaveCount(1);
             await expect(menuButton).toHaveAttribute('aria-expanded', 'false');
             await menuButton.click();
@@ -50,6 +53,7 @@ for (const { title, height, scrollOffset } of scenarios) {
         });
 
         await test.step('点击 EN 中心并确认英文术语表打开', async () => {
+            await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scrollOffset);
             const { x, y, target, reachesEnglish } = await english.evaluate((button) => {
                 const bounds = button.getBoundingClientRect();
                 const x = bounds.left + bounds.width / 2;
