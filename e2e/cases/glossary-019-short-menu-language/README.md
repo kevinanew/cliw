@@ -12,13 +12,14 @@
 
 ## 步骤与预期
 
-1. 打开简体中文术语表，在页首展开导航，确认 EN 可见并关闭导航。
+1. 打开简体中文术语表，等待首个真实词条挂载，在页首展开导航，确认 EN 可见并关闭导航。
 2. 向下滚动 735 像素，确认回顶按钮出现，再展开导航。页首对照停留在 0 像素。
 3. 在 EN 中心坐标执行实际鼠标点击。浏览器命中 EN，页面语言切换至 `en`，英文标题出现，导航收起。
 
 ## 定位契约
 
 - `glossary-header`
+- `glossary-term-name-*`
 - `glossary-to-top-button`
 - `navbar-mobile-menu-button`
 - `navbar-mobile-menu`
