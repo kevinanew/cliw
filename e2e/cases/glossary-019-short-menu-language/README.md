@@ -26,10 +26,10 @@
 
 ## 关联问题
 
-关联 `ac-gp/laiwan_io_web#2459`。反馈阶段通过 `WEB_BUG_2459=1` 单独启用。
+关联 `ac-gp/laiwan_io_web#2459`。桌面功能测试默认运行下列用例。
 
 ```sh
 cd e2e
-WEB_BUG_2459=1 E2E_BASE_URL="$TARGET_URL" pnpm run e2e:functional \
+E2E_BASE_URL="$TARGET_URL" pnpm run e2e:functional \
   glossary-019-short-menu-language/test.spec.ts --project desktop --workers 1
 ```

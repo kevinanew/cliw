@@ -7,7 +7,6 @@ const scenarios = [
 ];
 
 test.beforeEach(({}, testInfo) => {
-    test.skip(process.env.WEB_BUG_2459 !== '1', '反馈阶段须显式启用此复现用例');
     test.skip(testInfo.project.name !== 'desktop', '使用固定的窄窗口和原报告中的鼠标操作');
 });
 
