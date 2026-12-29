@@ -1,5 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 
+test.beforeEach(({}, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', '视口在用例内固定，只需运行桌面项目');
+});
+
 const realApple = process.env.TUTORIAL_009_REAL_APPLE === '1';
 const variants = [
     { language: 'zh', appleLanguage: 'zh-cn', viewport: { width: 900, height: 600 } },
