@@ -39,13 +39,27 @@ for (const { title, height, scrollOffset } of scenarios) {
 
         await test.step('在指定滚动位置重新展开移动导航', async () => {
             await page.evaluate((offset) => window.scrollTo({ top: offset, behavior: 'instant' }), scrollOffset);
-            await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scrollOffset);
             if (scrollOffset > 0) {
                 await expect(backToTop).toHaveCount(1);
                 await expect(backToTop).toBeInViewport();
+                // 滚动会让词条进入渲染范围。等布局与字体稳定后，在菜单关闭时校准位置。
+                await expect.poll(() => page.evaluate(async () => {
+                    const height = document.documentElement.scrollHeight;
+                    const top = window.scrollY;
+                    await new Promise<void>((resolve) => {
+                        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+                    });
+                    return document.fonts.status === 'loaded'
+                        && document.documentElement.scrollHeight === height
+                        && window.scrollY === top;
+                }), { message: '展开菜单前，词条布局、字体和滚动位置应保持稳定' }).toBe(true);
+                await page.evaluate((offset) => {
+                    if (window.scrollY !== offset) window.scrollTo({ top: offset, behavior: 'instant' });
+                }, scrollOffset);
             } else {
                 await expect(backToTop).toHaveCount(0);
             }
+            await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scrollOffset);
             await menuButton.click();
             await expect(menuButton).toHaveAttribute('aria-expanded', 'true');
             await expect(english).toHaveCount(1);
